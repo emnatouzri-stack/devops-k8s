@@ -1,11 +1,15 @@
-name:  integration contenu (projet test)
+name: CI - Build et push des images
 
 on:
   push:
-    branches: main
+    branches: [main]
+  workflow_dispatch:
+
+env:
+  IMAGE_TAG: ${{ github.run_number }}
 
 jobs:
-  Build_test_deploy:
+  build-and-push:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -16,19 +20,14 @@ jobs:
           username: ${{ vars.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
-      - name: build frontend 
+      - name: Build et push frontend
         run: |
-          docker build -t nouran10/angular angular-app
-          docker push nouran10/angular
+          docker build -t ${{ vars.DOCKERHUB_USERNAME }}/angular:${IMAGE_TAG} -t ${{ vars.DOCKERHUB_USERNAME }}/angular:latest angular-app
+          docker push ${{ vars.DOCKERHUB_USERNAME }}/angular:${IMAGE_TAG}
+          docker push ${{ vars.DOCKERHUB_USERNAME }}/angular:latest
 
-      - name: build artifact 
+      - name: Build et push backend
         run: |
-          cd springboot/app 
-          chmod +x mvnw
-          ./mvnw clean package 
-
-      - name: build backend 
-        run: |
-          docker build -t nouran10/spring springboot/app
-          docker push nouran10/spring
-
+          docker build -t ${{ vars.DOCKERHUB_USERNAME }}/spring:${IMAGE_TAG} -t ${{ vars.DOCKERHUB_USERNAME }}/spring:latest springboot/app
+          docker push ${{ vars.DOCKERHUB_USERNAME }}/spring:${IMAGE_TAG}
+          docker push ${{ vars.DOCKERHUB_USERNAME }}/spring:latest
