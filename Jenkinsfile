@@ -7,6 +7,7 @@ pipeline {
 
   environment {
     DOCKERHUB_USER = 'emnatouzri'
+    TAG = "${params.IMAGE_TAG ?: 'latest'}"
   }
 
   stages {
@@ -28,12 +29,13 @@ pipeline {
       steps {
         withCredentials([file(credentialsId: 'kubeconfig', variable: 'KUBECONFIG')]) {
           sh '''
+            echo "Deploiement avec le tag: $TAG"
             kubectl apply -f k8s/00-config.yaml
             kubectl apply -f k8s/01-mysql.yaml
-            sed "s|image: emnatouzri/spring:v1|image: $DOCKERHUB_USER/spring:$IMAGE_TAG|" k8s/02-backend.yaml | kubectl apply -f -
-            sed "s|image: emnatouzri/angular:v1|image: $DOCKERHUB_USER/angular:$IMAGE_TAG|" k8s/03-frontend.yaml | kubectl apply -f -
+            sed "s|image: emnatouzri/spring:v1|image: $DOCKERHUB_USER/spring:$TAG|" k8s/02-backend.yaml | kubectl apply -f -
+            sed "s|image: emnatouzri/angular:v1|image: $DOCKERHUB_USER/angular:$TAG|" k8s/03-frontend.yaml | kubectl apply -f -
             kubectl apply -f k8s/04-ingress.yaml
-            if [ "$IMAGE_TAG" = "latest" ]; then
+            if [ "$TAG" = "latest" ]; then
               kubectl rollout restart deployment/spring-boot-app deployment/angular-app
             fi
           '''
